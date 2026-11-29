@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinSight</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0b1220; --panel: #121c2e; --panel-2: #16233a; --line: #24344f;
+    --text: #dbe4f0; --muted: #8296b4; --accent: #5b8cff; --ok: #3ecf8f;
+    --warn: #f5b544; --bad: #f06767; --radius: 10px;
+    font-size: 15px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 18px 26px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; background: var(--bg); z-index: 5;
+  }
+  header h1 { font-size: 1.25rem; margin: 0; letter-spacing: .3px; }
+  .badge {
+    font-size: .72rem; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted); text-transform: uppercase; letter-spacing: .6px;
+  }
+  .badge.ok { color: var(--ok); border-color: var(--ok); }
+  .badge.warn { color: var(--warn); border-color: var(--warn); }
+  .spacer { flex: 1; }
+  main { padding: 22px 26px 60px; max-width: 1180px; margin: 0 auto; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px 20px; margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .stat {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .stat .k { color: var(--muted); font-size: .78rem; margin-bottom: 4px; }
+  .stat .v { font-size: 1.25rem; font-weight: 600; }
+  .stat .s { color: var(--muted); font-size: .75rem; margin-top: 3px; }
+  .flag { color: var(--warn); } .flag.bad { color: var(--bad); }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .5px; }
+  tr:last-child td { border-bottom: none; }
+  .scroll { overflow-x: auto; }
+  .scroll table { min-width: 100%; }
+  button {
+    background: var(--accent); color: #fff; border: none; border-radius: 7px;
+    padding: 8px 14px; font-size: .85rem; cursor: pointer; font-weight: 600;
+  }
+  button:disabled { opacity: .5; cursor: wait; }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 400; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul.plain { margin: 0; padding-left: 18px; color: var(--text); line-height: 1.6; }
+  .muted { color: var(--muted); }
+  .small { font-size: .8rem; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--accent); font-size: .85rem; }
+  pre {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px; overflow-x: auto; font-size: .8rem; line-height: 1.5; white-space: pre-wrap;
+  }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px;
+    font-size: .85rem; max-width: 420px; box-shadow: 0 8px 30px rgba(0,0,0,.4); display: none;
+  }
+  .toast.ok { border-color: var(--ok); display: block; }
+  .toast.err { border-color: var(--bad); display: block; }
+  #preview-card.hidden { display: none; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px;
+    padding: 3px 10px; font-size: .78rem; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>FinSight</h1>
+  <span class="badge" id="badge-env">…</span>
+  <span class="badge" id="badge-health">…</span>
+  <span class="spacer"></span>
+  <span class="muted small" id="generated-at"></span>
+  <button id="btn-rerun" onclick="runPipeline()">Re-run pipeline</button>
+</header>
+<main>
+  <div class="card">
+    <h2>Datasets</h2>
+    <div class="grid" id="dataset-cards"><span class="muted">Loading…</span></div>
+  </div>
+
+  <div class="card hidden" id="preview-card">
+    <h2>Preview</h2>
+    <div class="scroll" id="preview-table"></div>
+  </div>
+
+  <div class="card">
+    <h2>Market signals — findings</h2>
+    <div class="grid" id="market-findings"><span class="muted">Loading…</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Flags &amp; processing decisions</h2>
+    <div id="risk-flags" class="muted small">Loading…</div>
+    <ul class="plain" id="decisions" style="margin-top:10px"></ul>
+    <details>
+      <summary>Full quality report (Markdown)</summary>
+      <pre id="report-md">Loading…</pre>
+    </details>
+  </div>
+
+  <p class="muted small">Analytical prototype — not financial advice. Recommendation labels are historical, not future outcomes.</p>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} → HTTP ${r.status}`);
+  return r.json();
+}
+
+function toast(msg, ok) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = `toast ${ok ? "ok" : "err"}`;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => (t.className = "toast"), 6000);
+}
+
+function statCard(key, value, sub = "") {
+  const flag = Number(value) !== 0 && key !== "rows" && key !== "columns" ? ' class="flag"' : "";
+  return `<div class="stat"><div class="k">${esc(key)}</div><div class="v" ${flag}>${esc(value)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ""}</div>`;
+}
+
+async function loadAll() {
+  try {
+    const [health, report, datasets] = await Promise.all([
+      getJSON("/health"),
+      getJSON("/api/report.json"),
+      getJSON("/api/datasets"),
+    ]);
+    renderHealth(health, report);
+    renderDatasets(datasets);
+    renderReport(report);
+  } catch (e) {
+    toast(`Failed to load: ${e.message}`, false);
+  }
+}
+
+function renderHealth(health, report) {
+  $("badge-env").textContent = `env: ${health.environment}`;
+  const b = $("badge-health");
+  b.textContent = health.pipeline_artifacts_present ? "pipeline: ok" : "pipeline: no artifacts";
+  b.className = `badge ${health.pipeline_artifacts_present ? "ok" : "warn"}`;
+  $("generated-at").textContent = report.generated_at
+    ? `report generated ${new Date(report.generated_at).toLocaleString()}` : "";
+}
+
+function renderDatasets(datasets) {
+  const wrap = $("dataset-cards");
+  const html = Object.entries(datasets.buckets).map(([bucket, files]) => {
+    const list = files.length
+      ? `<ul class="plain small" style="margin-top:8px">${files.map((f) =>
+          `<li>${esc(f.filename)}
+            <span class="muted">— ${f.rows} rows, ${Math.round(f.bytes / 1024)} KB</span><br>
+            <span class="small">
+              <a href="/api/datasets/${bucket}/${esc(f.filename)}">download</a> ·
+              <a href="#" onclick="showPreview('${bucket}','${esc(f.filename)}');return false">preview</a>
+            </span>
+          </li>`).join("")}</ul>`
+      : `<div class="muted small" style="margin-top:8px">empty</div>`;
+    return `<div class="stat"><div class="k">${esc(bucket)}</div>
+      <div class="v">${files.length}</div><div class="s">files</div>${list}</div>`;
+  }).join("");
+  wrap.innerHTML = html || '<span class="muted">No pipeline artifacts found — run the pipeline first.</span>';
+}
+
+function showPreview(bucket, filename) {
+  const card = $("preview-card");
+  card.classList.remove("hidden");
+  $("preview-table").innerHTML = '<span class="muted">Loading…</span>';
+  getJSON(`/api/preview/${bucket}/${encodeURIComponent(filename)}?limit=50`)
+    .then((p) => {
+      const head = p.columns.map((c) => `<th>${esc(c)}</th>`).join("");
+      const rows = p.rows.map((r) => `<tr>${p.columns.map((c) => `<td>${esc(r[c])}</td>`).join("")}</tr>`).join("");
+      $("preview-table").innerHTML =
+        `<div class="row"><strong>${esc(bucket)}/${esc(filename)}</strong>
+         <span class="muted small">${p.rows_returned} of up to 50 rows shown · ${p.columns.length} columns</span></div>
+         <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+    })
+    .catch((e) => ($("preview-table").innerHTML = `<span class="flag bad">${esc(e.message)}</span>`));
+}
+
+function renderReport(report) {
+  const m = report.inputs.market_signals;
+  $("market-findings").innerHTML = [
+    statCard("rows", m.rows, `${m.date_range[0]} → ${m.date_range[1]}`),
+    statCard("tickers", m.tickers, m.tickers_with_multiple_sectors ? `${m.tickers_with_multiple_sectors} with sector conflicts` : "sector labels consistent"),
+    statCard("repeated ticker/date keys", m.repeated_ticker_date_rows, "retained, pending provenance review"),
+    statCard("|open→close| > 30%", m.abs_open_close_change_over_30pct, "investigation threshold, not an error"),
+    statCard("invalid prices / RSI / volume", [m.invalid_prices, m.rsi_out_of_range, m.invalid_volume].join(" / ")),
+    statCard("action labels", `<span class="chips">${["BUY","HOLD","SELL"].map((a) =>
+      `<span class="chip">${a} ${m.action_distribution[a] ?? 0}</span>`).join("")}</span>`),
+  ].join("");
+
+  const flags = report.inputs.risk_profiles.invalid_equity_ranges || [];
+  $("risk-flags").innerHTML = flags.length
+    ? flags.map((f) => `<div class="flag">⚑ risk profile ${esc(f.profile_id)}: equity bounds ${esc(f.min)}–${esc(f.max)}% (${esc(f.reason)})</div>`).join("")
+    : '<span class="muted">no risk-profile bounds flagged</span>';
+
+  $("decisions").innerHTML = (report.decisions || []).map((d) => `<li>${esc(d)}</li>`).join("");
+
+  fetch("/api/report").then((r) => r.text()).then((md) => ($("report-md").textContent = md))
+    .catch(() => ($("report-md").textContent = "(unavailable)"));
+}
+
+async function runPipeline() {
+  const btn = $("btn-rerun");
+  btn.disabled = true; btn.textContent = "Running…";
+  try {
+    const r = await fetch("/api/pipeline/run", { method: "POST" });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.detail || `HTTP ${r.status}`);
+    toast(`Pipeline completed: ${body.output}`, true);
+    await loadAll();
+  } catch (e) {
+    toast(`Pipeline failed: ${e.message}`, false);
+  } finally {
+    btn.disabled = false; btn.textContent = "Re-run pipeline";
+  }
+}
+
+loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"name":"finsight-data-pipeline","private":true,"version":"0.1.0","type":"module","scripts":{"pipeline":"node scripts/pipeline.mjs","api":".venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000","ui:dev":"cd ui && npm run dev","ui:build":"cd ui && npm run build","train":".venv/bin/python -m ml.models.training"}}

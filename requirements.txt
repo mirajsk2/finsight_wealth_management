@@ -1,0 +1,16 @@
+pandas==2.2.3
+numpy==2.2.2
+scikit-learn==1.6.1
+scipy==1.15.1
+SQLAlchemy==2.0.38
+PyMySQL==1.1.1
+alembic==1.14.1
+fastapi==0.115.8
+uvicorn[standard]==0.34.0
+pydantic-settings==2.7.1
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+mlflow==2.20.2
+joblib==1.4.2
+pytest==8.3.4
+httpx==0.28.1

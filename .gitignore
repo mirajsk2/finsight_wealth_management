@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+mlruns/
+ml/models/artifacts/
+data/processed/*
+data/validated/*
+data/quarantined/*
+data/reports/*
+!data/**/.gitkeep
+*.joblib
+*.sqlite
+dist/
+coverage/
